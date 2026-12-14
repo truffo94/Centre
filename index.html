@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App sopralluogo fibra</title>
+<meta name="theme-color" content="#06222e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f3f8);--soft:light-dark(#3c5966,#9fbccb);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#c4dbe4,#1d4a5c);--hot:#ff2e7e;--hotsoft:light-dark(#ffe3ee,#4a1430);--ok:light-dark(#0b7a52,#4fd6a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(16px,4vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:clamp(24px,5vw,72px);align-items:start}
+.intro h1{font-size:clamp(32px,4.4vw,52px)}
+.intro p{color:var(--soft);max-width:60ch}
+.flow{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:8px}
+.flow li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.flow li b{font-family:'Space Grotesk',Arial,sans-serif;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg);flex:none}
+.flow li.on{border-color:var(--hot)}.flow li.on b{background:var(--hot);color:#fff}
+.flow li.done b{background:var(--ink);color:var(--bg)}
+.note{font-size:13px;color:var(--soft);margin:6px 0 0}
+.phone{background:#0b1418;border-radius:44px;padding:12px;box-shadow:0 30px 60px -30px #06222e99;position:sticky;top:16px}
+.screen{background:var(--card);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;height:min(920px,calc(100vh - 40px));min-height:640px}
+.bar{background:var(--ink);color:var(--bg);padding:18px 20px 14px}
+.bar small{opacity:.75;font-size:13px}
+.bar h2{font-size:22px;margin-top:4px}
+.prog{height:4px;background:#ffffff33;border-radius:4px;margin-top:12px}.prog i{display:block;height:100%;background:var(--hot);border-radius:4px;transition:width .3s}
+.body{flex:1;overflow:auto;padding:18px 16px 8px}
+.foot{display:flex;gap:10px;padding:12px 16px 18px;border-top:1px solid var(--line)}
+button{font:600 15px Inter,Arial,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button.pri{background:var(--hot);border-color:var(--hot);color:#fff;flex:1}
+button.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.sec{background:var(--bg);border-radius:16px;padding:14px;margin-bottom:14px}
+.sec h3{font-size:17px;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0}.kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:600}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+input,select,textarea{font:16px Inter,Arial,sans-serif;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--ink)}
+textarea{min-height:96px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:0;font-size:14px;padding:0 8px}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button.on.no{background:#e0262f;border-color:#e0262f;color:#fff}
+.seg button.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--hotsoft);color:var(--ink)}
+.file{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600;font-size:15px;padding:0 10px;text-align:center}
+.file input{display:none}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.tools button{font-size:13px;padding:0 8px;display:flex;align-items:center;gap:6px;min-height:40px;justify-content:flex-start}
+.tools button.on{border-color:var(--hot);background:var(--hotsoft)}
+.sub{display:flex;gap:6px;margin-bottom:8px}.sub select{min-height:40px;font-size:15px}.sub button{min-height:40px;font-size:13px}
+.sw{width:18px;height:5px;border-radius:2px;display:inline-block;flex:none}
+.sq{width:12px;height:12px;border:2px solid #111;background:#fff;display:inline-block;flex:none}
+canvas{width:100%;border-radius:12px;touch-action:none;background:#2a3b42;display:block}
+.meters{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.meters div{flex:1;min-width:90px;background:var(--card);border-radius:12px;padding:8px 10px}
+.meters b{font-family:'Space Grotesk',Arial,sans-serif;font-size:22px;display:block}
+.meters span{font-size:13px;color:var(--soft)}
+.segs{display:grid;gap:6px;margin-top:8px}
+.segs div{display:flex;gap:8px;align-items:center;font-size:14px}.segs input{width:90px;min-height:40px;flex:none}.segs span.t{flex:1}
+.legend{display:grid;gap:4px;font-size:13px;color:var(--soft);margin-top:8px}.legend span{display:flex;gap:8px;align-items:center}
+.ph{background:var(--card);border-radius:12px;padding:10px;margin-top:10px}
+.phh{display:flex;gap:8px;align-items:center}.phh select{flex:1}
+.out{border-radius:16px;padding:14px;margin-bottom:14px;color:#fff;background:var(--ink)}
+.out.warn{background:var(--hot)}
+.out h3{font-size:20px}
+.out p{margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}td:first-child{color:var(--soft);width:45%}
+.acts{display:grid;gap:8px;margin-top:10px}
+.acts2{display:flex;gap:8px;margin-top:10px}.acts2 button{flex:1}
+.toast{font-size:14px;color:var(--ok);font-weight:600;min-height:20px;margin-top:6px}
+.warnbox{background:var(--hotsoft);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+.pages{display:grid;gap:12px;margin-top:10px}
+.page{background:#fff;color:#111;border-radius:4px;padding:16px;box-shadow:0 4px 14px -6px #06222e66;font:13px/1.45 'Times New Roman',Times,serif;position:relative}
+.page h4{font:700 14px Inter,Arial,sans-serif;margin:0 0 8px}
+.page p{margin:0 0 6px}
+.page .c{text-align:center;font-weight:700}
+.page .r{text-align:right;font-weight:700}
+.page img{width:100%;border:1px solid #ddd;margin-top:6px}
+.page .box{border:2px solid #2e9b45;padding:6px 8px;margin-top:6px;font-family:Inter,Arial,sans-serif;font-size:12px}
+.page .hd{color:#1f6fb5;font:600 12px/1.5 Inter,Arial,sans-serif}
+#map{height:400px;border-radius:12px;z-index:0;touch-action:none}
+.leaflet-tooltip.lbl{font:600 12px Inter,Arial,sans-serif;padding:2px 6px;border-width:2px;box-shadow:none}
+.pz{background:#fff;border:2px solid #111}
+.me{font-size:13px;color:var(--soft);margin-top:6px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.phone{position:static;padding:0;background:none;box-shadow:none}.screen{border-radius:20px;height:auto;min-height:0}.body{overflow:visible}.intro .flow{display:none}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="intro">
+<h1>App di sopralluogo</h1>
+<p>Prototipo funzionante: il tecnico rileva la posizione GPS, verifica le infrastrutture, disegna il tracciato sulla vista satellitare e sulle foto con la legenda standard, e chiude con l’esito. Dal sopralluogo escono già in Word la comunicazione di inizio lavori, l’istanza di ordinanza e la documentazione tecnica.</p>
+<ol class="flow" id="flow"></ol>
+<p class="note">Prototipo dimostrativo: ordine, impresa e procuratore sono dati d’esempio. Posizione, foto e disegni restano solo su questo dispositivo.</p>
+</section>
+<div class="phone"><div class="screen">
+<div class="bar"><small id="ord">Ordine</small><h2 id="ttl">Ordine</h2><div class="prog"><i id="pg"></i></div></div>
+<div class="body" id="body"></div>
+<div class="foot"><button id="back">Indietro</button><button class="pri" id="next">Avanti</button></div>
+</div></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+{
+const ORDER={id:'5312750000000000',cliente:'Rossi Anna',indirizzo:'Via Verona',civico:'12',comune:'Caldiero',prov:'VR',piano:'2',vend:'Rete al confine di proprietà',operatore:'Operatore A',lat:'45.41712',lon:'11.18034',strada:'SP 38 Via Verona'};
+const RUP={nome:'Mario Rossi',cf:'RSSMRA80A01H501U',nascita:'nato a Roma (RM) il 01/01/1980'};
+const IMPRESA_DEF='Impresa Esempio S.r.l.';
+const REG={Regione:{nome:'VENETO STRADE',ind:'Via Baseggio, 5, 30174 Mestre Venezia',pec:'venetostrade@pec.venetostrade.it'}};
+const INFRA=[{k:'of',n:'Infrastruttura BUL / IP',d:'Pozzetto a 14 m dal civico, lato strada'},{k:'ed',n:'Tratta ED (Enel)',d:'Adduzione interrata verso il locale contatori'},{k:'tim',n:'Tratta TIM aerea',d:'Raccordo aereo su facciata'}];
+const STEPS=['Ordine','Posizione e strada','Verifiche infrastrutture','Parte interna','Tracciato dall’alto','Foto lungo il percorso','Soluzione e nota tecnica','Esito e documenti'];
+const CAPS=['Civico e facciata','Punto di intercetto','Tratto di scavo','Attraversamento','Ingresso edificio','Locale contatori'];
+const T={scavo:{c:'#e0262f',n:'Scavo'},bul:{c:'#16a0e0',n:'BUL / IP'},ed:{c:'#d4a017',n:'ED aerea / interrata'},tim:{c:'#2140c8',n:'TIM aerea'},cli:{c:'#17a34a',n:'Opere cliente'}};
+const SCAVI=['Microtrincea','Minitrincea','Scavo tradizionale su asfalto','Trincea tradizionale su pregiato'];
+const SHORT={'Microtrincea':'Microtrincea','Minitrincea':'Minitrincea','Scavo tradizionale su asfalto':'Tradiz. asfalto','Trincea tradizionale su pregiato':'Tradiz. pregiato'};
+const POZZ=['20x20','40x40','60x60'];
+const blank=()=>({pos:{lat:45.41712,lon:11.18034,acc:null,gps:false},ord:null,view:null,addrOk:'si',civico:ORDER.civico,ente:'',urbana:'no',strada:ORDER.strada,inf:{},interno:{ingresso:'',tubo:'',opere:'no',opereTipo:'',piano:ORDER.piano},sol:{scavoM:'',scavoTouched:false,squadra:'',intercetto:'micro esistente',arrivo:'parete cliente',entrata:'foro a battiscopa',minitubi:'2',nota:'',notaTouched:false},doc:{referente:'',disp:'Immediata',impresa:IMPRESA_DEF,entInd:'',entPec:'',comInd:'',comPec:'',dal:'',al:''}});
+let S=blank(),step=0,tool='move',tipo='Minitrincea',pdim='20x20',uid=1;
+let plan={shapes:[],out:'',w:0,h:0},map=null,lyr=null,baseTpl='sat';
+let photos=[];
+try{const d=JSON.parse(localStorage.getItem('sopralluogo-gh-1')||'null');if(d){S=Object.assign(blank(),d);S.sol=Object.assign(blank().sol,d.sol);S.doc=Object.assign(blank().doc,d.doc);plan.shapes=d.planShapes||[]}}catch(e){}
+const save=()=>{try{localStorage.setItem('sopralluogo-gh-1',JSON.stringify(Object.assign({},S,{planShapes:plan.shapes})))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const enteFrom=s=>{const t=s.trim().toUpperCase();if(/^SS\s?\d/.test(t)||/ANAS|STRADA STATALE/.test(t))return'ANAS';if(/^SP\s?\d/.test(t)||/STRADA PROVINCIALE/.test(t))return'Provincia';if(/^SR\s?\d/.test(t)||/STRADA REGIONALE/.test(t))return'Regione';return'Comune'};
+const ente=()=>S.ente||enteFrom(S.strada);
+const yn={si:'sì',no:'no',nv:'non verificato'};
+const fmt=d=>d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=new Date();
+if(S.ord)Object.assign(ORDER,S.ord);
+const firstStart=()=>addDays(today,10);
+if(!S.doc.dal)S.doc.dal=iso(firstStart());if(!S.doc.al)S.doc.al=iso(addDays(firstStart(),14));
+const seg=(name,opts,val)=>`<div class="seg" data-f="${name}">${opts.map(([v,l,c])=>`<button type="button" data-v="${v}" class="${val===v?'on '+(c||''):''}">${l}</button>`).join('')}</div>`;
+const sel=(id,opts,val,ph=true)=>`<select id="${id}">${ph?'<option value="">Scegli…</option>':''}${opts.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+const legendHTML=()=>`<div class="legend">${Object.values(T).map(t=>`<span><i class="sw" style="background:${t.c}"></i>${t.n==='Scavo'?'Scavo da realizzare':t.n==='BUL / IP'?'Tratte BUL / IP':t.n==='ED aerea / interrata'?'Tratta ED aerea / interrata':t.n==='TIM aerea'?'Tratta TIM aerea':'Opere a carico cliente in proprietà privata'}</span>`).join('')}<span><i class="sq"></i>Pozzetto</span></div>`;
+const subHTML=sid=>`${tool==='scavo'?sel('tipo-'+sid,SCAVI,tipo,false):tool==='pozz'?sel('pdim-'+sid,POZZ,pdim,false):'<span style="flex:1"></span>'}<button data-a="undo">Annulla</button><button data-a="clr">Pulisci</button>`;
+const toolbar=sid=>`<div class="tools" data-s="${sid}">${sid==='plan'?`<button data-t="move" class="${tool==='move'?'on':''}">✋ Sposta mappa</button>`:''}${Object.entries(T).map(([k,t])=>`<button data-t="${k}" class="${tool===k?'on':''}"><i class="sw" style="background:${t.c}"></i>${t.n}</button>`).join('')}<button data-t="pozz" class="${tool==='pozz'?'on':''}"><i class="sq"></i>Pozzetto</button></div>
+<div class="sub" data-s="${sid}">${subHTML(sid)}</div>`;
+const LL=a=>L.latLng(a[0],a[1]);
+const planLen=s=>LL(s.a).distanceTo(LL(s.b));
+const segLen=(sf,s)=>{if(sf===plan)return planLen(s);return Number(String(s.m??'').replace(',','.'))||0};
+const total=(sf,t,tp)=>sf.shapes.filter(s=>s.t===t&&(!tp||s.tipo===tp)).reduce((a,s)=>a+segLen(sf,s),0);
+function snap(sf,p,skip){
+ const r=(sf.w||900)/36;let best=null,bd=r;
+ for(const s of sf.shapes){if(s===skip)continue;const pts=s.t==='pozz'?[[s.x,s.y]]:[[s.x,s.y],[s.x2,s.y2]];for(const[a,b]of pts){const d=Math.hypot(a-p.x,b-p.y);if(d<bd){bd=d;best={x:a,y:b}}}}
+ return best;
+}
+function label(x,txt,mx,my,col,fs){x.font=`600 ${fs}px Inter, Arial`;x.textAlign='center';const w=x.measureText(txt).width+fs*.8;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(mx-w/2,my-fs*1.05,w,fs*1.4);x.strokeStyle=col;x.lineWidth=Math.max(1.5,fs/9);x.strokeRect(mx-w/2,my-fs*1.05,w,fs*1.4);x.fillStyle='#111';x.fillText(txt,mx,my)}
+function drawShapes(x,shapes,P,lw,fs,lenOf){
+ for(const s of shapes)if(s.t!=='pozz'){const a=P(s,0),b=P(s,1);x.strokeStyle=T[s.t].c;x.lineWidth=lw;x.lineCap='round';x.setLineDash(s.t==='tim'?[lw*2,lw*1.6]:[]);x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.setLineDash([])}
+ for(const s of shapes)if(s.t==='pozz'){const c=P(s,0),z=lw*3.6;x.fillStyle='#fff';x.strokeStyle='#111';x.lineWidth=lw/1.6;x.fillRect(c.x-z/2,c.y-z/2,z,z);x.strokeRect(c.x-z/2,c.y-z/2,z,z);label(x,'Pozzetto '+s.dim,c.x,c.y-z/2-fs*.6,'#111',fs*.85)}
+ for(const s of shapes)if(s.t!=='pozz'){const a=P(s,0),b=P(s,1),Lp=Math.hypot(b.x-a.x,b.y-a.y);if(Lp<20)continue;const m=lenOf(s);const name=s.t==='scavo'?SHORT[s.tipo]:T[s.t].n;const txt=m>0?`${name} · ${m.toFixed(1)} m`:name;const nx=-(b.y-a.y)/Lp,ny=(b.x-a.x)/Lp;label(x,txt,(a.x+b.x)/2+nx*fs*1.3,(a.y+b.y)/2+ny*fs*1.3+fs*.35,T[s.t].c,fs)}
+}
+function paint(cv,sf,snapPt){
+ const x=cv.getContext('2d');
+ if(sf.bg){const w=Math.min(1200,sf.bg.width),h=Math.round(sf.bg.height*w/sf.bg.width);cv.width=w;cv.height=h;x.drawImage(sf.bg,0,0,w,h)}
+ else{cv.width=900;cv.height=600;x.fillStyle='#2a3b42';x.fillRect(0,0,900,600);x.fillStyle='#9fbccb';x.font='28px Inter, Arial';x.textAlign='center';x.fillText('Scatta o carica una foto',450,300)}
+ sf.w=cv.width;sf.h=cv.height;
+ const lw=Math.max(5,cv.width/150),fs=Math.round(Math.max(16,cv.width/30));
+ drawShapes(x,sf.shapes,(s,i)=>s.t==='pozz'||!i?{x:s.x,y:s.y}:{x:s.x2,y:s.y2},lw,fs,s=>segLen(sf,s));
+ if(snapPt){x.strokeStyle='#ff2e7e';x.lineWidth=3;x.beginPath();x.arc(snapPt.x,snapPt.y,lw*2.4,0,7);x.stroke()}
+ if(sf.bg)sf.out=cv.toDataURL('image/jpeg',.88);
+}
+function syncPlan(){
+ const sc=total(plan,'scavo');if(!S.sol.scavoTouched)S.sol.scavoM=sc?sc.toFixed(1):'';
+ const m=$('meters');if(m)m.innerHTML=metersHTML();save();
+}
+const metersHTML=()=>[['scavo',total(plan,'scavo')],['bul',total(plan,'bul')],['cli',total(plan,'cli')]].map(([k,v])=>`<div><b>${v.toFixed(1)} m</b><span>${k==='scavo'?'scavo':k==='bul'?'BUL / IP':'opere cliente'}</span></div>`).join('')+`<div><b>${plan.shapes.filter(s=>s.t==='pozz').length}</b><span>pozzetti</span></div>`;
+const segsHTML=p=>{const L=p.shapes.map((s,i)=>[s,i]).filter(([s])=>s.t!=='pozz');return L.length?`<div class="segs">${L.map(([s,i])=>`<div><i class="sw" style="background:${T[s.t].c}"></i><span class="t">${s.t==='scavo'?esc(s.tipo):T[s.t].n}</span><input data-seg="${p.id}:${i}" inputmode="decimal" placeholder="metri" value="${esc(s.m??'')}" aria-label="Metri del tratto"></div>`).join('')}</div><p class="note">Scrivi i metri di ogni tratto: compaiono nell’etichetta sulla foto.</p>`:''};
+function bind(cv,sf){
+ let st=null,cur=null;
+ const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+ cv.addEventListener('pointerdown',e=>{if(!sf.bg||tool==='move')return;cv.setPointerCapture(e.pointerId);let p=pt(e);const sn=snap(sf,p);if(sn)p=sn;st=p;if(tool!=='pozz'){cur={t:tool,tipo:tool==='scavo'?tipo:undefined,x:p.x,y:p.y,x2:p.x,y2:p.y};sf.shapes.push(cur)}});
+ cv.addEventListener('pointermove',e=>{if(!st||tool==='pozz')return;let p=pt(e);const sn=snap(sf,p,cur);if(sn)p=sn;cur.x2=p.x;cur.y2=p.y;paint(cv,sf,sn)});
+ cv.addEventListener('pointerup',e=>{if(!st)return;let p=pt(e);if(tool==='pozz'){const sn=snap(sf,p);if(sn)p=sn;sf.shapes.push({t:'pozz',dim:pdim,x:p.x,y:p.y})}else{const sn=snap(sf,p,cur);if(sn){cur.x2=sn.x;cur.y2=sn.y}if(Math.hypot(cur.x2-cur.x,cur.y2-cur.y)<8)sf.shapes.pop()}st=null;cur=null;afterChange(sf)});
+ paint(cv,sf);
+}
+/* ---------- mappa ---------- */
+const TPL={sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',osm:'https://tile.openstreetmap.org/{z}/{x}/{y}.png'};
+const ATTR={sat:'Immagini © Esri, Maxar, Earthstar Geographics',osm:'© OpenStreetMap'};
+let tmp=null,snapMk=null;
+function initMap(){
+ if(map){map.remove();map=null}
+ const v=S.view||{c:[S.pos.lat,S.pos.lon],z:19};
+ map=L.map('map',{maxZoom:21,zoomControl:true}).setView(v.c,v.z);
+ const sat=L.tileLayer(TPL.sat,{maxZoom:21,maxNativeZoom:19,attribution:ATTR.sat}),osm=L.tileLayer(TPL.osm,{maxZoom:21,maxNativeZoom:19,attribution:ATTR.osm});
+ (baseTpl==='osm'?osm:sat).addTo(map);
+ L.control.layers({'Satellite':sat,'Mappa':osm},null,{position:'topright'}).addTo(map);
+ map.on('baselayerchange',e=>{baseTpl=e.layer===osm?'osm':'sat'});
+ map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lat,c.lng],z:map.getZoom()};save()});
+ L.circleMarker([S.pos.lat,S.pos.lon],{radius:7,color:'#fff',weight:3,fillColor:'#ff2e7e',fillOpacity:1}).addTo(map).bindTooltip(S.pos.gps?'Tu sei qui':'Posizione dell’ordine');
+ lyr=L.layerGroup().addTo(map);drawMap();setTool(tool);
+ const el=map.getContainer();let st=null;
+ const ll=e=>map.mouseEventToLatLng(e),cp=e=>map.mouseEventToContainerPoint(e);
+ const snapLL=(e,skip)=>{const p=cp(e);let best=null,bd=22;for(const s of plan.shapes){if(s===skip)continue;for(const q of s.t==='pozz'?[s.p]:[s.a,s.b]){const d=map.latLngToContainerPoint(LL(q)).distanceTo(p);if(d<bd){bd=d;best=q}}}return best};
+ el.addEventListener('pointerdown',e=>{if(tool==='move'||e.target.closest('.leaflet-control'))return;e.preventDefault();el.setPointerCapture(e.pointerId);const sn=snapLL(e);const a=sn||(q=>[q.lat,q.lng])(ll(e));st={a};if(tool!=='pozz'){tmp=L.polyline([a,a],{color:T[tool].c,weight:5,dashArray:tool==='tim'?'8 6':null}).addTo(map)}});
+ el.addEventListener('pointermove',e=>{if(!st||!tmp)return;const sn=snapLL(e);const b=sn||(q=>[q.lat,q.lng])(ll(e));st.b=b;tmp.setLatLngs([st.a,b]);if(snapMk){map.removeLayer(snapMk);snapMk=null}if(sn)snapMk=L.circleMarker(sn,{radius:10,color:'#ff2e7e',fill:false,weight:3}).addTo(map)});
+ el.addEventListener('pointerup',e=>{if(!st)return;if(tool==='pozz'){const sn=snapLL(e);plan.shapes.push({t:'pozz',dim:pdim,p:sn||(q=>[q.lat,q.lng])(ll(e))})}else if(st.b&&map.latLngToContainerPoint(LL(st.a)).distanceTo(map.latLngToContainerPoint(LL(st.b)))>8){plan.shapes.push({t:tool,tipo:tool==='scavo'?tipo:undefined,a:st.a,b:st.b})}
+  if(tmp){map.removeLayer(tmp);tmp=null}if(snapMk){map.removeLayer(snapMk);snapMk=null}st=null;drawMap();syncPlan()});
+}
+function setTool(t){tool=t;if(map){if(t==='move'){map.dragging.enable()}else{map.dragging.disable()}}}
+function drawMap(){
+ if(!lyr)return;lyr.clearLayers();
+ for(const s of plan.shapes){
+  if(s.t==='pozz'){L.marker(LL(s.p),{icon:L.divIcon({className:'pz',iconSize:[14,14]})}).bindTooltip('Pozzetto '+s.dim,{permanent:true,direction:'top',offset:[0,-8],className:'lbl'}).addTo(lyr);continue}
+  const m=planLen(s);const name=s.t==='scavo'?SHORT[s.tipo]:T[s.t].n;
+  L.polyline([LL(s.a),LL(s.b)],{color:T[s.t].c,weight:5,dashArray:s.t==='tim'?'8 6':null}).bindTooltip(`${name} · ${m.toFixed(1)} m`,{permanent:true,direction:'center',className:'lbl'}).addTo(lyr);
+ }
+}
+const loadTile=u=>new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';const to=setTimeout(()=>res(null),8000);im.onload=()=>{clearTimeout(to);res(im)};im.onerror=()=>{clearTimeout(to);res(null)};im.src=u});
+async function snapshot(){
+ if(!map)return;const size=map.getSize();if(!size.x)return;
+ const k=2,W=size.x*k,H=size.y*k,z=map.getZoom(),ze=z+1,zt=Math.min(Math.round(ze),19),ts=256*Math.pow(2,ze-zt);
+ const nw=map.project(map.getBounds().getNorthWest(),ze);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#dfe8d6';x.fillRect(0,0,W,H);
+ const jobs=[];for(let tx=Math.floor(nw.x/ts);tx<=Math.floor((nw.x+W)/ts);tx++)for(let ty=Math.floor(nw.y/ts);ty<=Math.floor((nw.y+H)/ts);ty++){const u=TPL[baseTpl].replace('{z}',zt).replace('{x}',tx).replace('{y}',ty);jobs.push(loadTile(u).then(im=>{if(im)x.drawImage(im,tx*ts-nw.x,ty*ts-nw.y,ts,ts)}))}
+ await Promise.all(jobs);
+ const P=(s,i)=>{const q=s.t==='pozz'?s.p:(i?s.b:s.a);const pp=map.project(LL(q),ze);return{x:pp.x-nw.x,y:pp.y-nw.y}};
+ const me=map.project(L.latLng(S.pos.lat,S.pos.lon),ze);x.fillStyle='#ff2e7e';x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.arc(me.x-nw.x,me.y-nw.y,10,0,7);x.fill();x.stroke();
+ drawShapes(x,plan.shapes,P,8,24,planLen);
+ const mpp=map.unproject(nw,ze).distanceTo(map.unproject(nw.add([100,0]),ze))/100;const bar=Math.round(10/mpp);x.fillStyle='rgba(255,255,255,.85)';x.fillRect(16,H-58,bar+80,42);x.fillStyle='#111';x.fillRect(28,H-30,bar,6);x.font='600 18px Inter, Arial';x.textAlign='left';x.fillText('10 m',28,H-36);
+ x.font='14px Inter, Arial';x.textAlign='right';x.fillStyle='rgba(255,255,255,.85)';const at=ATTR[baseTpl];const aw=x.measureText(at).width+12;x.fillRect(W-aw-8,H-26,aw,22);x.fillStyle='#333';x.fillText(at,W-14,H-10);
+ try{plan.out=cv.toDataURL('image/jpeg',.88);plan.w=W;plan.h=H}catch(e){plan.out=''}
+}
+function afterChange(sf){const cv=$('cv-'+sf.id);if(cv)paint(cv,sf);const w=$('segs-'+sf.id);if(w)w.innerHTML=segsHTML(sf)}
+function nota(){
+ if(S.sol.notaTouched)return S.sol.nota;
+ const pz=plan.shapes.filter(s=>s.t==='pozz');const tipi=[...new Set(plan.shapes.filter(s=>s.t==='scavo').map(s=>s.tipo.toLowerCase()))];
+ const m=Number(S.sol.scavoM)||0;
+ return `Intercetto ${S.sol.intercetto}${pz.length?' con pozzetto '+pz.map(p=>p.dim).join(' e '):''}, scavo ${m?Math.round(m)+' metri':'da misurare'}${tipi.length?' in '+tipi.join(' e '):''} fino a ${S.sol.arrivo}, entrata con ${S.sol.entrata}, posa ${S.sol.minitubi} mini tubi.`;
+}
+function esito(){
+ const usable=Object.values(S.inf).some(x=>x.perv==='si');
+ if(S.interno.opere==='si')return{t:'Opere a carico del cliente',d:'Il report con le specifiche va al cliente; l’attivazione parte quando conferma la fine lavori con le foto.',w:1};
+ if(Number(S.sol.scavoM)>40)return{t:'Fuori procedura semplificata',d:`${S.sol.scavoM} m di scavo: oltre i 40 m previsti per gli allacci. Serve l’iter ordinario.`,w:1};
+ if(Number(S.sol.scavoM)>0)return{t:'Serve scavo e permessi',d:`${S.sol.scavoM} m di scavo su strada di competenza ${ente()}. Documenti pronti in Word, sotto.`,w:1};
+ if(usable||total(plan,'bul')>0)return{t:'Attivabile senza scavo',d:'Riutilizzo di infrastruttura esistente: l’ordine va direttamente in agenda attivazioni.',w:0};
+ return{t:'Da completare',d:'Mancano verifiche o misure per chiudere l’esito.',w:1};
+}
+function portal(){
+ const f=k=>S.inf[k]||{};const inf=k=>`presente ${yn[f(k).pres]||'-'}, percorribile ${yn[f(k).perv]||'-'}`;
+ return[['Codice ordine',ORDER.id],['Indirizzo confermato',`${ORDER.indirizzo} ${S.civico}, ${ORDER.comune} (${ORDER.prov})`],['Coordinate',`${posTxt()}`],['Strada',S.strada],['Ente competente',enteLabel()],['Piano cliente',S.interno.piano],['BUL / IP',inf('of')],['ED',inf('ed')],['TIM',inf('tim')],...SCAVI.map(t=>[t+' (m)',total(plan,'scavo',t).toFixed(1)]),['Totale scavo (m)',S.sol.scavoM||'0'],['Riutilizzo BUL / IP (m)',total(plan,'bul').toFixed(1)],['Pozzetti',plan.shapes.filter(s=>s.t==='pozz').map(s=>s.dim).join(', ')||'0'],['Opere cliente',S.interno.opere==='si'?(S.interno.opereTipo||'sì'):'no'],['Squadra necessaria',S.sol.squadra],['Nota tecnica',nota()],['Esito',esito().t]];
+}
+const enteLabel=()=>ente()==='Provincia'&&S.urbana==='si'?'Provincia, in centro abitato (anche Comune)':ente();
+function recipients(){
+ const e=ente(),d=S.doc;const com={nome:`Comune di ${ORDER.comune}`,ind:d.comInd||'«COMUNE_INDIRIZZO»',pec:d.comPec||'«COMUNE_PEC»'};
+ if(e==='Comune')return[{nome:`Comune di ${ORDER.comune}`,ind:d.entInd||'«COMUNE_INDIRIZZO»',pec:d.entPec||'«COMUNE_PEC»'}];
+ if(e==='Provincia'){const p={nome:`Provincia di ${({VR:'Verona',PD:'Padova',VI:'Vicenza',VE:'Venezia',TV:'Treviso',RO:'Rovigo',BL:'Belluno'})[ORDER.prov]||ORDER.prov}`,ind:d.entInd||'«PROVINCIA_INDIRIZZO»',pec:d.entPec||'«PROVINCIA_PEC»'};return S.urbana==='si'?[p,com]:[p]}
+ if(e==='Regione')return[{nome:REG.Regione.nome,ind:d.entInd||REG.Regione.ind,pec:d.entPec||REG.Regione.pec}];
+ return[{nome:'ANAS S.p.A.',ind:d.entInd||'«ANAS_INDIRIZZO»',pec:d.entPec||'«ANAS_PEC»'}];
+}
+const RUPTXT=()=>`La sottoscritta Open Fiber S.p.A., società a socio unico soggetta alla direzione e coordinamento di Open Fiber Holdings S.p.A., con sede legale in Viale dell’Innovazione 1 – 20126 Milano, capitale sociale pari ad euro 250.000.000 i.v., numero di iscrizione al Registro delle Imprese di Milano, C.F. e P.IVA 09320630966 (“Open Fiber”), qui rappresentata nella persona di ${RUP.nome}, C.F. ${RUP.cf}, ${RUP.nascita}, nella sua qualità di Procuratore e Regional Manager della medesima società,`;
+const DL='con il D.L. n. 19 del 19 febbraio 2026, convertito con modificazioni dalla L. n. 50 del 20 aprile 2026 (“D.L. 19/2026”), è stata introdotta una disciplina speciale e derogatoria per gli interventi di allaccio delle utenze relativi alla posa in opera di infrastrutture a banda ultra-larga, che comportano scavi e infilaggi di lunghezza massima di 40 metri, al fine di semplificare e accelerare l’esecuzione di tali interventi;';
+const OVE='Ove necessario e quando disponibile, fermo restando l’acquisizione del titolo abilitativo in ossequio alla normativa sopra richiamata, Open Fiber provvederà comunicare l’effettiva data di inizio lavori.';
+const CIL=()=>({oggetto:'Comunicazione inizio lavori ai sensi dell’art. 49, comma 7bis, lett. a) del D. Lgs. 259/2003 per interventi di allaccio delle utenze relativi alla posa in opera di infrastrutture a banda ultra-larga che comportano scavi e infilaggi di lunghezza massima di 40 metri.',body:[
+ ['p',RUPTXT()],['h','premesso che'],['b',DL],['b','il nuovo comma 7 bis, lett. a) dell’art. 49 CCE stabilisce che “nei casi in cui l’esecuzione dei lavori richieda la chiusura parziale o totale della carreggiata, l’operatore di rete comunica l’inizio dei lavori all’ente proprietario della strada, mediante posta elettronica certificata e con un preavviso di almeno otto giorni, allegando la documentazione tecnica indicata nell’allegato 12-bis”;'],
+ ['h','considerato che'],['b','gli interventi in oggetto sono finalizzati esclusivamente all’allaccio delle utenze mediante posa in opera di infrastrutture a banda ultra-larga e comportano scavi e infilaggi di lunghezza massima di 40 metri;'],['b','l’esecuzione di tali lavori richiede la chiusura parziale della carreggiata;'],['b','ai sensi del nuovo comma 7ter dell’art. 49 CCE, nel termine di otto giorni dalla ricezione della presente comunicazione di inizio lavori “l’ente proprietario della strada può concordare con l\'operatore di rete accorgimenti in merito alla collocazione dell\'infrastruttura di rete al solo scopo di garantire le condizioni di sicurezza dell\'infrastruttura stradale, ferme restando le caratteristiche di larghezza e profondità stabilite dall\'operatore stesso in funzione delle esigenze di posa dell\'infrastruttura a banda ultra-larga”'],
+ ['h','comunica che'],['p','previo invio dell’istanza per l’adozione dei provvedimenti per la regolamentazione della circolazione stradale, in conformità a quanto disposto dal secondo periodo del comma 7 bis, lett. a) dell’art. 49 CCE, si darà avvio alle lavorazioni in oggetto, compatibilmente con le attività necessarie per la fissazione dell’appuntamento con l’utenza finale.'],['p','A tal fine, si riportano nell’Allegato A, le seguenti informazioni:'],['b','intervallo temporale in cui i lavori oggetto della presente comunicazione verranno eseguiti;'],['b','strada interessata dall’intervento;'],['b','riferimenti dell’impresa affidataria dei lavori.'],['p',OVE],
+ ['p','Si allega:'],['b','Allegato A'],['b','Documentazione tecnica richiamata dall’Allegato 12 bis del Codice TLC'],['b','Documento recante precisazioni sugli oneri economici'],['b','Documenti RUP']]});
+const ORD=()=>({oggetto:'Interventi di allaccio delle utenze relativi alla posa in opera di infrastrutture a banda ultra-larga, che comportano scavi e infilaggi di lunghezza massima di 40 metri di cui alla comunicazione di inizio lavori presente in allegato A – Istanza per l’adozione dell’ordinanza per la regolamentazione della circolazione stradale ai sensi dell’art. 49, comma 7bis, lett. a) del D. Lgs. 259/2003.',body:[
+ ['p',RUPTXT()],['h','premesso che'],['b',DL],['b','il nuovo comma 7 bis, lett. a) dell’art. 49 CCE stabilisce che “nei casi in cui l’esecuzione dei lavori richieda la chiusura parziale o totale della carreggiata, l’operatore di rete comunica l’inizio dei lavori all’ente proprietario della strada, mediante posta elettronica certificata e con un preavviso di almeno otto giorni”;'],['b','Open Fiber ha trasmesso la comunicazione di inizio lavori ai sensi del sopra citato comma 7 bis, lett. a) dell’art. 49 CCE;'],
+ ['h','considerato che'],['b','il comma 7 bis, lett. a) dell’art. 49 CCE, secondo periodo, prevede altresì che, dopo l’invio della sopra citata comunicazione e comunque prima dell’avvio dei lavori, l’operatore presenta “un’istanza per l’adozione dei provvedimenti per la regolamentazione della circolazione stradale e il segnalamento stradale temporaneo allegando gli schemi di cantierizzazione dei lavori ai sensi del decreto del ministro delle infrastrutture e dei trasporti 10 luglio 2002” e che tali provvedimenti devono essere “rilasciati dagli enti proprietari della strada entro dieci giorni dalla ricezione dell’istanza”'],
+ ['h','chiede'],['p','allo Spett.le Ente in indirizzo, entro il termine di dieci giorni dalla ricezione della presente, l’adozione dell’ordinanza per la regolamentazione della circolazione stradale nelle strade e nei periodi indicati nell’Allegato A,'],
+ ['h','avvertendo che'],['p','in conformità a quanto previsto comma 7bis, lett. a) dell’art. 49 CCE, secondo periodo, decorso inutilmente il termine di dieci giorni dal ricevimento della presente istanza e in assenza di interferenze con quanto disposto da altri provvedimenti adottati da Codesti Enti in indirizzo, Open Fiber darà avvio ai lavori, nel rispetto degli schemi di cantierizzazione allegati alla presente istanza.'],['p',OVE],
+ ['p','Si allegano:'],['b','Allegato A'],['b','Schemi di cantierizzazione'],['b','Documenti RUP'],['b','2 Marche da Bollo']]});
+function previewLetter(L){const r=recipients();return`<div class="page">${r.map(x=>`<p style="text-align:right">Spett.le ${esc(x.nome)}<br>${esc(x.ind)}<br>PEC: ${esc(x.pec)}</p>`).join('')}<p><b>Oggetto:</b> ${esc(L.oggetto)}</p>${L.body.map(([k,t])=>k==='h'?`<p class="c">${esc(t)}</p>`:k==='b'?`<p>• ${esc(t)}</p>`:`<p>${esc(t)}</p>`).join('')}<p class="r">Il Responsabile del procedimento<br>${RUP.nome}</p></div>`}
+function previewTech(){
+ const ph=photos.filter(p=>p.bg&&p.out);const d=S.doc;
+ return`<div class="page"><h4>Allegato A</h4><table><tbody><tr><td>Intervallo temporale dei lavori</td><td>dal ${fmt(parseD(d.dal))} al ${fmt(parseD(d.al))}</td></tr><tr><td>Strada interessata</td><td>${esc(S.strada)}, ${esc(ORDER.comune)} (${ORDER.prov})</td></tr><tr><td>Impresa affidataria</td><td>${esc(d.impresa)}${d.referente?', referente '+esc(d.referente):''}</td></tr></tbody></table></div>
+<div class="page"><p class="hd">DATA: ${fmt(today)}<br>REFERENTE: ${esc(d.referente||'—')}<br>DISPONIBILITÀ CLIENTE: ${esc(d.disp.toUpperCase())}<br>${ORDER.id} · ${esc(ORDER.cliente.toUpperCase())} · ${esc(ORDER.indirizzo.toUpperCase())} ${esc(S.civico)} · ${esc(ORDER.comune.toUpperCase())}</p><img src="${plan.out}" alt="Planimetria con il tracciato">${legendHTML().replace('class="legend"','class="legend" style="color:#333"')}</div>
+${ph.map((p,i)=>`<div class="page"><p class="hd">Foto ${i+1}: ${esc(p.cap||'')}</p><img src="${p.out}" alt="Foto ${i+1} annotata">${i===ph.length-1?`<div class="box">${esc(nota())}</div>`:''}</div>`).join('')}${ph.length?'':`<div class="page"><p class="hd">Nota tecnica</p><div class="box">${esc(nota())}</div><p class="note">Aggiungi le foto al passo 6.</p></div>`}`;
+}
+const b64=u=>{const s=atob(u.split(',')[1]);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
+function D(){return window.docx}
+function letterDoc(L){
+ const{Document,Paragraph,TextRun,AlignmentType}=D();const r=recipients();const P=(t,o={})=>new Paragraph({children:[new TextRun({text:t,bold:o.b})],alignment:o.a||AlignmentType.JUSTIFIED,spacing:{before:120,after:120,line:276},bullet:o.bl?{level:0}:undefined});
+ const kids=[];r.forEach(x=>{kids.push(P('Spett.le '+x.nome,{a:AlignmentType.RIGHT}),P(x.ind,{a:AlignmentType.RIGHT}),P('PEC: '+x.pec,{a:AlignmentType.RIGHT}))});
+ kids.push(new Paragraph({children:[new TextRun({text:'Oggetto: ',bold:true}),new TextRun({text:L.oggetto,bold:true})],alignment:AlignmentType.JUSTIFIED,spacing:{before:360,after:240}}));
+ L.body.forEach(([k,t])=>kids.push(k==='h'?P(t,{b:true,a:AlignmentType.CENTER}):P(t,{bl:k==='b'})));
+ kids.push(P('Il Responsabile del procedimento',{b:true,a:AlignmentType.RIGHT}),P(RUP.nome,{a:AlignmentType.RIGHT}));
+ return new Document({styles:{default:{document:{run:{font:'Times New Roman',size:22}}}},sections:[{children:kids}]});
+}
+function techDoc(){
+ const{Document,Paragraph,TextRun,ImageRun,AlignmentType,Table,TableRow,TableCell,WidthType,BorderStyle}=D();const d=S.doc;
+ const blue=(t)=>new Paragraph({children:[new TextRun({text:t,color:'1F6FB5',font:'Arial',size:20})],spacing:{after:40}});
+ const img=(u,w,h)=>{const W=600,H=Math.min(760,W*h/w),ww=H*w/h;return new Paragraph({children:[new ImageRun({data:b64(u),transformation:{width:Math.round(ww),height:Math.round(H)}})],spacing:{before:120,after:120}})};
+ const cell=t=>new TableCell({children:[new Paragraph({children:[new TextRun({text:t,font:'Arial',size:20})]})],width:{size:50,type:WidthType.PERCENTAGE}});
+ const kids=[new Paragraph({children:[new TextRun({text:'Allegato A',bold:true,size:28})],spacing:{after:200}}),
+ new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[['Intervallo temporale dei lavori',`dal ${fmt(parseD(d.dal))} al ${fmt(parseD(d.al))}`],['Strada interessata dall’intervento',`${S.strada}, ${ORDER.comune} (${ORDER.prov})`],['Impresa affidataria dei lavori',`${d.impresa}${d.referente?', referente '+d.referente:''}`],['Ente proprietario della strada',enteLabel()]].map(([a,b])=>new TableRow({children:[cell(a),cell(b)]}))}),
+ new Paragraph({children:[new TextRun({text:'Documentazione tecnica',bold:true,size:28})],pageBreakBefore:true,spacing:{after:200}}),
+ blue('DATA: '+fmt(today)),blue('REFERENTE: '+(d.referente||'')),blue('DISPONIBILITÀ CLIENTE: '+d.disp.toUpperCase()),blue(`${ORDER.id}    ${ORDER.cliente.toUpperCase()}    ${ORDER.indirizzo.toUpperCase()} ${S.civico}    ${ORDER.comune.toUpperCase()}`)];
+ if(plan.out)kids.push(img(plan.out,plan.w,plan.h));
+ kids.push(new Paragraph({children:[new TextRun({text:'Legenda colorazioni tratte presenti in planimetria / foto:',bold:true,italics:true,font:'Arial',size:20})],spacing:{before:120}}));
+ [['16A0E0','Azzurro','Tratte BUL / IP'],['E0262F','Rosso','Scavo da realizzare'],['D4A017','Giallo','Tratta ED aerea / interrata'],['2140C8','Blu','Tratta TIM aerea'],['17A34A','Verde','Opere a carico cliente in proprietà privata']].forEach(([c,n,t])=>kids.push(new Paragraph({children:[new TextRun({text:n+'   ',bold:true,color:c,font:'Arial',size:20}),new TextRun({text:t,font:'Arial',size:20})],bullet:{level:0}})));
+ photos.filter(p=>p.bg&&p.out).forEach((p,i)=>{kids.push(new Paragraph({children:[new TextRun({text:`Foto ${i+1}: ${p.cap||''}`,color:'1F6FB5',font:'Arial',size:20})],pageBreakBefore:true}));kids.push(img(p.out,p.w,p.h))});
+ const bd={style:BorderStyle.SINGLE,size:12,color:'2E9B45'};
+ kids.push(new Table({width:{size:60,type:WidthType.PERCENTAGE},rows:[new TableRow({children:[new TableCell({borders:{top:bd,bottom:bd,left:bd,right:bd},children:[new Paragraph({children:[new TextRun({text:nota(),font:'Arial',size:20})],alignment:AlignmentType.CENTER,spacing:{before:120,after:120}})]})]})]}));
+ return new Document({styles:{default:{document:{run:{font:'Times New Roman',size:22}}}},sections:[{children:kids}]});
+}
+async function saveDoc(doc,name,t){const tt=$(t);try{tt.textContent='Preparo il file…';const blob=await D().Packer.toBlob(doc);saveBlob(blob,name);tt.textContent='File salvato: '+name}catch(x){tt.textContent='Download annullato.'}}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
+const posTxt=()=>`${S.pos.lat.toFixed(6)}, ${S.pos.lon.toFixed(6)}`;
+const posInfo=()=>S.pos.gps?`Posizione GPS rilevata: ${posTxt()}${S.pos.acc?` (precisione ± ${Math.round(S.pos.acc)} m)`:''}`:`Posizione dell’ordine: ${posTxt()}`;
+async function reverse(){
+ const o=$('gpsout');try{if(o)o.textContent=posInfo()+' · cerco la strada…';
+  const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${S.pos.lat}&lon=${S.pos.lon}&zoom=18&addressdetails=1&namedetails=1&accept-language=it`);const j=await r.json();const a=j.address||{};
+  const ref=(j.namedetails&&j.namedetails.ref)||'';const road=a.road||a.pedestrian||a.footway||'';
+  S.rev={road,ref,num:a.house_number||'',city:a.city||a.town||a.village||a.municipality||'',prov:((a['ISO3166-2-lvl6']||'').split('-')[1])||''};
+  S.strada=[ref,road].filter(Boolean).join(' ')||S.strada;S.ente='';save();keep(()=>{});
+ }catch(x){if(o)o.textContent=posInfo()+' · strada non trovata, scrivila a mano.'}
+}
+function gps(){
+ const o=$('gpsout');if(!navigator.geolocation){o.textContent='Questo browser non dà accesso al GPS.';return}
+ o.textContent='Rilevo la posizione…';
+ navigator.geolocation.getCurrentPosition(p=>{S.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,gps:true};S.view=null;save();reverse()},err=>{o.textContent=err.code===1?'Permesso di posizione negato: attivalo nelle impostazioni del browser.':'Posizione non disponibile, riprova all’aperto.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+const R=[
+()=>`<div class="sec"><h3>Dati dall’ordine</h3><dl class="kv"><dt>Ordine</dt><dd>${ORDER.id}</dd><dt>Cliente</dt><dd>${ORDER.cliente}</dd><dt>Indirizzo</dt><dd>${esc(ORDER.indirizzo)} ${esc(ORDER.civico)}, ${esc(ORDER.comune)} (${esc(ORDER.prov)})</dd><dt>Piano</dt><dd>${ORDER.piano}</dd><dt>Stato</dt><dd>${ORDER.vend}</dd><dt>Operatore</dt><dd>${ORDER.operatore}</dd></dl></div>
+<div class="sec"><h3>L’indirizzo è corretto?</h3>${seg('addrOk',[['si','Sì','yes'],['no','Va corretto','no']],S.addrOk)}${S.addrOk==='no'?`<label for="civ">Civico reale</label><input id="civ" value="${esc(S.civico)}" inputmode="numeric">`:''}</div>
+<div class="sec"><h3>Sopralluogo</h3><label for="ref">Referente (tecnico)</label><input id="ref" value="${esc(S.doc.referente)}" autocomplete="name"><label for="disp">Disponibilità cliente</label>${sel('disp',['Immediata','Su appuntamento','Da ricontattare'],S.doc.disp,false)}</div>`,
+()=>`<div class="sec"><h3>Posizione</h3><button id="gps" class="pri" style="width:100%">Rileva posizione GPS</button><p id="gpsout" class="me">${posInfo()}</p>${S.rev&&S.pos.gps?`<p class="me">Indirizzo trovato: ${esc([S.rev.road,S.rev.num].filter(Boolean).join(' '))}, ${esc(S.rev.city)} ${S.rev.prov?'('+esc(S.rev.prov)+')':''}</p><button id="setord" style="width:100%;margin-top:8px">Usa questo indirizzo per l’ordine di prova</button>`:''}<label for="str">Strada rilevata, da confermare</label><input id="str" value="${esc(S.strada)}"><p class="note">Ricavata dalla posizione con OpenStreetMap; nel prodotto vero dagli stradari di provinciali, statali e ANAS.</p></div>
+<div class="sec"><h3>Ente proprietario della strada</h3><p style="margin:0"><span class="tag" id="prop">Proposto: ${enteFrom(S.strada)}</span></p><label for="ente">Conferma l’ente</label>${sel('ente',['Comune','Provincia','Regione','ANAS'],ente(),false)}${ente()==='Provincia'?`<label>Strada provinciale in centro abitato?</label>${seg('urbana',[['no','No'],['si','Sì']],S.urbana)}<p class="note">Se sì, i documenti vanno a Provincia e Comune.</p>`:''}</div>`,
+()=>INFRA.map(i=>{const v=S.inf[i.k]||{};return`<div class="sec"><h3>${i.n}</h3><p class="note" style="margin:0 0 4px">Dal PNI: ${i.d}</p><label>Presente?</label>${seg('inf.'+i.k+'.pres',[['si','Sì','yes'],['no','No','no'],['nv','Non visibile']],v.pres)}<label>Percorribile?</label>${seg('inf.'+i.k+'.perv',[['si','Sì','yes'],['no','No','no'],['nv','Non sondata']],v.perv)}</div>`}).join(''),
+()=>{const n=S.interno;return`<div class="sec"><h3>Ingresso in casa</h3><label for="ing">Punto di ingresso</label>${sel('ing',['Locale contatori','Cantina','Facciata','Vano scale','Garage'],n.ingresso)}<label>Tubazione verso l’appartamento</label>${seg('int.tubo',[['Libera','Libera','yes'],['Occupata','Occupata','no'],['Assente','Assente','no']],n.tubo)}<label for="pia">Piano</label><input id="pia" value="${esc(n.piano)}" inputmode="numeric"></div>
+<div class="sec"><h3>Servono opere del cliente?</h3>${seg('int.opere',[['no','No','yes'],['si','Sì','no']],n.opere)}${n.opere==='si'?`<label for="opt">Che opere</label>${sel('opt',['Posa tubazione interna','Liberare tubazione esistente','Foro su muro perimetrale','Permesso del condominio'],n.opereTipo)}<p class="note">Disegnale in verde sulla mappa e sulle foto.</p>`:''}</div>`},
+()=>`<div class="sec"><h3>Disegna il tracciato dall’alto</h3><p class="note" style="margin:0">Scegli uno strumento e trascina sulla mappa: gli estremi si agganciano a linee e pozzetti vicini. Con “Sposta mappa” ti muovi e fai zoom.</p>${toolbar('plan')}<div id="map"></div>
+<div class="meters" id="meters">${metersHTML()}</div>${legendHTML()}</div>`,
+()=>`<div class="sec"><h3>Foto lungo il percorso</h3><p class="note" style="margin:0">Una foto per tratto, disegnata con la stessa legenda.</p>
+${photos.map(p=>`<div class="ph"><div class="phh">${sel('cap-'+p.id,CAPS,p.cap)}<button data-del="${p.id}">Elimina</button></div>${p.bg?'':`<label class="file" style="margin-top:8px">Scatta o carica<input type="file" class="pin" data-id="${p.id}" accept="image/*" capture="environment"></label>`}${toolbar(p.id)}<canvas id="cv-${p.id}" aria-label="Foto annotata"></canvas><div id="segs-${p.id}">${segsHTML(p)}</div></div>`).join('')}
+<button id="addp" class="dark" style="width:100%;margin-top:10px">Aggiungi foto</button></div>`,
+()=>`<div class="sec"><h3>Misure</h3><div class="meters">${SCAVI.filter(t=>total(plan,'scavo',t)>0).map(t=>`<div><b>${total(plan,'scavo',t).toFixed(1)} m</b><span>${t}</span></div>`).join('')||'<div><b>0 m</b><span>nessuno scavo disegnato</span></div>'}</div><label for="sm">Totale scavo, in metri</label><input id="sm" inputmode="decimal" value="${esc(S.sol.scavoM)}"><p class="note">${S.sol.scavoTouched?'Inserito dal tecnico.':'Calcolato dal tracciato, modificabile.'}</p>${Number(S.sol.scavoM)>40?'<div class="warnbox">Oltre 40 m: fuori dalla procedura semplificata per gli allacci.</div>':''}<label for="sq">Squadra necessaria</label>${sel('sq',['Singolista','Coppia','Aerea con cestello','Squadra scavo'],S.sol.squadra)}</div>
+<div class="sec"><h3>Nota tecnica</h3><label for="ic">Intercetto</label>${sel('ic',['micro esistente','pozzetto BUL esistente','tratta ED','tratta TIM aerea'],S.sol.intercetto,false)}<label for="ar">Fino a</label>${sel('ar',['parete cliente','locale contatori','colonna montante'],S.sol.arrivo,false)}<label for="en">Entrata</label>${sel('en',['foro a battiscopa','tubazione esistente','foro in facciata','cavedio'],S.sol.entrata,false)}<label for="mt">Mini tubi posati</label>${sel('mt',['1','2','3','4'],S.sol.minitubi,false)}<label for="nt">Testo della nota, modificabile</label><textarea id="nt">${esc(nota())}</textarea></div>`,
+()=>{const e=esito(),d=S.doc,r=recipients(),ok=!!window.docx;return`<div class="out ${e.w?'warn':''}"><h3>${e.t}</h3><p>${e.d}</p></div>
+<div class="sec"><h3>Dati per il portale</h3><table><tbody>${portal().map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table><div class="acts2"><button id="csv" class="dark">Scarica Excel</button><button id="cp">Copia</button></div><div class="toast" id="t1"></div></div>
+<div class="sec"><h3>Permessi</h3><dl class="kv"><dt>Procedura</dt><dd>CIL lett. a) + istanza di ordinanza</dd><dt>Ente</dt><dd>${esc(enteLabel())}</dd><dt>Invio PEC</dt><dd>${fmt(today)}</dd><dt>Prima data utile</dt><dd>${fmt(firstStart())}</dd></dl><p class="note">Sempre la procedura più prudente, con chiusura parziale della carreggiata: preavviso di 8 giorni e ordinanza entro 10 giorni dall’istanza.</p>
+<label for="dal">Lavori dal</label><input type="date" id="dal" value="${d.dal}" min="${iso(firstStart())}"><label for="al">al</label><input type="date" id="al" value="${d.al}"><label for="imp">Impresa affidataria</label><input id="imp" value="${esc(d.impresa)}">
+${ente()==='Regione'?'':`<label for="ei">Indirizzo ${esc(r[0].nome)}</label><input id="ei" value="${esc(d.entInd)}" placeholder="dall’anagrafica enti"><label for="ep">PEC ${esc(r[0].nome)}</label><input id="ep" value="${esc(d.entPec)}" placeholder="dall’anagrafica enti">`}
+${r.length>1?`<label for="ci">Indirizzo Comune di ${esc(ORDER.comune)}</label><input id="ci" value="${esc(d.comInd)}" placeholder="dall’anagrafica enti"><label for="cpe">PEC Comune di ${esc(ORDER.comune)}</label><input id="cpe" value="${esc(d.comPec)}" placeholder="dall’anagrafica enti">`:''}
+<div class="acts">${ok?`<button class="pri" id="w1">Scarica comunicazione inizio lavori (Word)</button><button class="pri" id="w2">Scarica istanza di ordinanza (Word)</button><button class="pri" id="w3">Scarica Allegato A e documentazione tecnica (Word)</button>`:'<p class="note">Il download dei file Word non è disponibile in questa vista.</p>'}</div><div class="toast" id="t2"></div></div>
+<div class="sec"><h3>Anteprima</h3><p class="note" style="margin:0">Comunicazione di inizio lavori</p><div class="pages">${previewLetter(CIL())}</div><p class="note">Istanza di ordinanza</p><div class="pages">${previewLetter(ORD())}</div><p class="note">Allegato A e documentazione tecnica</p><div class="pages">${previewTech()}</div></div>`}
+];
+function render(){
+ $('ttl').textContent=STEPS[step];$('ord').textContent=`Ordine ${ORDER.id} · passo ${step+1} di ${STEPS.length}`;$('pg').style.width=((step+1)/STEPS.length*100)+'%';
+ $('flow').innerHTML=STEPS.map((s,i)=>`<li data-i="${i}" class="${i===step?'on':i<step?'done':''}"><b>${i+1}</b>${s}</li>`).join('');
+ photos.forEach(p=>{if(p.bg&&!p.out){const c=document.createElement('canvas');paint(c,p)}});
+ if(step===5&&tool==='move')tool='scavo';
+ $('body').innerHTML=R[step]();
+ $('back').disabled=step===0;$('next').textContent=step===STEPS.length-1?'Chiudi sopralluogo':'Avanti';
+ if(step===4){initMap();syncPlan()}else if(map){map.remove();map=null;lyr=null}
+ if(step===5){if(tool==='move')tool='scavo';photos.forEach(p=>bind($('cv-'+p.id),p))}
+}
+const go=async i=>{if(step===4&&map){$('next').disabled=true;await snapshot();$('next').disabled=false}step=i;render();$('body').scrollTop=0;window.scrollTo(0,0)};
+const keep=f=>{const y=$('body').scrollTop;f();render();$('body').scrollTop=y};
+const readFile=f=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});
+const loadImg=u=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.src=u});
+const surf=sid=>sid==='plan'?plan:photos.find(p=>String(p.id)===sid);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('.seg button');
+ if(b){const f=b.parentElement.dataset.f,v=b.dataset.v;keep(()=>{if(f.startsWith('inf.')){const[,k,p]=f.split('.');S.inf[k]=S.inf[k]||{};S.inf[k][p]=v}else if(f.startsWith('int.'))S.interno[f.slice(4)]=v;else S[f]=v;save()});return}
+ const t=e.target.closest('.tools button');if(t){setTool(t.dataset.t);document.querySelectorAll('.tools button[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===tool));document.querySelectorAll('.sub').forEach(x=>x.innerHTML=subHTML(x.dataset.s));return}
+ const a=e.target.closest('.sub button');if(a){const sf=surf(a.parentElement.dataset.s);if(a.dataset.a==='undo')sf.shapes.pop();else sf.shapes=[];if(sf===plan){drawMap();syncPlan()}else afterChange(sf);return}
+ if(e.target.id==='gps'){gps();return}
+ if(e.target.id==='setord'&&S.rev){const r=S.rev;S.ord={indirizzo:r.road||ORDER.indirizzo,civico:r.num||ORDER.civico,comune:r.city||ORDER.comune,prov:r.prov||ORDER.prov};Object.assign(ORDER,S.ord);S.civico=ORDER.civico;save();keep(()=>{});return}
+ const li=e.target.closest('#flow li');if(li){go(Number(li.dataset.i));return}
+ if(e.target.id==='addp'){photos.push({id:uid++,bg:null,shapes:[],cap:CAPS[Math.min(photos.length,CAPS.length-1)],out:''});const y=$('body').scrollTop;render();$('body').scrollTop=y+500;return}
+ const del=e.target.closest('[data-del]');if(del){keep(()=>{photos=photos.filter(p=>String(p.id)!==del.dataset.del)});return}
+ if(e.target.id==='cp'){const rows=portal();const tsv=rows.map(r=>r[0]).join('\t')+'\n'+rows.map(r=>String(r[1]).replace(/\t|\n/g,' ')).join('\t');try{await navigator.clipboard.writeText(tsv);$('t1').textContent='Copiato: incolla in Excel, una colonna per campo.'}catch(x){$('t1').textContent='Copia non consentita qui.'}return}
+ if(e.target.id==='csv'){const rows=portal();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const csv='﻿'+rows.map(r=>q(r[0])).join(';')+'\r\n'+rows.map(r=>q(r[1])).join(';')+'\r\n';try{saveBlob(new Blob([csv],{type:'text/csv'}),`sopralluogo-${ORDER.id}.csv`);$('t1').textContent='File salvato.'}catch(x){$('t1').textContent='Download annullato.'}return}
+ const tag=ente().toUpperCase()+(ente()==='Provincia'&&S.urbana==='si'?'-URBANA':'');
+ if(e.target.id==='w1')saveDoc(letterDoc(CIL()),`CIL-A-${tag}-${ORDER.id}.docx`,'t2');
+ if(e.target.id==='w2')saveDoc(letterDoc(ORD()),`ORDINANZA-${tag}-${ORDER.id}.docx`,'t2');
+ if(e.target.id==='w3')saveDoc(techDoc(),`ALLEGATO-A-${ORDER.id}.docx`,'t2');
+});
+document.addEventListener('change',async e=>{
+ const id=e.target.id,v=e.target.value;
+ if(id.startsWith('tipo-')){tipo=v;return}if(id.startsWith('pdim-')){pdim=v;return}
+ if(id==='ente'){keep(()=>{S.ente=v;save()});return}
+ if(id==='dal'||id==='al'){S.doc[id]=v;save();return}
+ if(e.target.classList.contains('pin')&&e.target.files[0]){const p=photos.find(q=>String(q.id)===e.target.dataset.id);p.bg=await loadImg(await readFile(e.target.files[0]));p.shapes=[];p.out='';keep(()=>{});return}
+});
+document.addEventListener('input',e=>{
+ const id=e.target.id,v=e.target.value;
+ if(e.target.dataset.seg){const[pid,i]=e.target.dataset.seg.split(':');const p=photos.find(q=>String(q.id)===pid);p.shapes[Number(i)].m=v;paint($('cv-'+pid),p);return}
+ const H={civ:()=>S.civico=v,ref:()=>S.doc.referente=v,disp:()=>S.doc.disp=v,str:()=>{S.strada=v;const t=$('prop');if(t)t.textContent='Proposto: '+enteFrom(v)},ing:()=>S.interno.ingresso=v,pia:()=>S.interno.piano=v,opt:()=>S.interno.opereTipo=v,sm:()=>{S.sol.scavoM=v;S.sol.scavoTouched=v!==''},sq:()=>S.sol.squadra=v,ic:()=>S.sol.intercetto=v,ar:()=>S.sol.arrivo=v,en:()=>S.sol.entrata=v,mt:()=>S.sol.minitubi=v,nt:()=>{S.sol.nota=v;S.sol.notaTouched=true},imp:()=>S.doc.impresa=v,ei:()=>S.doc.entInd=v,ep:()=>S.doc.entPec=v,ci:()=>S.doc.comInd=v,cpe:()=>S.doc.comPec=v};
+ if(H[id]){H[id]();save();if(['ic','ar','en','mt'].includes(id)&&!S.sol.notaTouched){const n=$('nt');if(n)n.value=nota()}}
+ if(id.startsWith('cap-')){const p=photos.find(q=>'cap-'+q.id===id);if(p)p.cap=v}
+});
+$('back').addEventListener('click',()=>{if(step>0)go(step-1)});
+$('next').addEventListener('click',()=>{if(step<STEPS.length-1)go(step+1);else{$('body').scrollTop=0;const o=document.querySelector('.out');if(o&&!o.dataset.done){o.dataset.done=1;o.insertAdjacentHTML('beforeend','<p style="font-weight:600">Sopralluogo chiuso: nel sistema vero l’esito passa a preventivo, permessi e agenda.</p>')}}});
+photos.push({id:uid++,bg:null,shapes:[],cap:CAPS[0],out:''});
+render();
+}
+</script>
+</body>
+</html>
