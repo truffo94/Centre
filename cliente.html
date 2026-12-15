@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La tua attivazione in fibra</title>
+<meta name="theme-color" content="#06222e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding-bottom:16px;position:relative}
+.tl li::before{content:'';position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl li.done::before{background:var(--ink)}
+.tl .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font:700 13px 'Space Grotesk',Arial,sans-serif;color:var(--soft)}
+.tl li.done .dot{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tl li.now .dot{background:var(--hot);border-color:var(--hot);color:#fff}
+.tl b{display:block;font-size:15px}.tl span{font-size:13px;color:var(--soft)}
+.tl li.now b{color:var(--hot)}
+.hero{background:var(--ink);color:var(--bg);border-radius:16px;padding:16px;margin-bottom:14px}
+.hero small{opacity:.75;font-size:13px}.hero h3{font-size:24px;margin:4px 0}.hero p{margin:0;opacity:.85;font-size:15px}
+.slots{display:grid;gap:8px}
+.day{background:var(--card);border-radius:12px;padding:10px}
+.day b{display:block;font-size:14px;margin-bottom:6px}
+.day .seg button:disabled{text-decoration:line-through}
+#cmap{height:240px;border-radius:12px;margin-top:8px;z-index:0}
+.demo{border:2px dashed var(--line);border-radius:16px;padding:12px;margin-top:8px}
+.demo summary{font-weight:600;cursor:pointer}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.links a{color:var(--ink);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="intro">
+<h1>La tua attivazione in fibra</h1>
+<p>Prototipo della pagina che il cliente riceve con un link, come il tracciamento di una spedizione. All’inizio fissa il sopralluogo e ci dà le informazioni utili; poi segue ogni passaggio, conferma la fine delle opere a suo carico e prenota l’attivazione.</p>
+<div class="links"><a href="./">Apri l’app del tecnico</a></div>
+<p class="note">Prototipo dimostrativo con dati d’esempio. Sullo stesso dispositivo legge l’esito del sopralluogo fatto con l’app del tecnico.</p>
+</section>
+<div class="phone"><div class="screen">
+<div class="bar"><small id="ord">Ordine</small><h2>La tua attivazione</h2><div class="prog"><i id="pg"></i></div></div>
+<div class="body" id="body"></div>
+</div></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="cliente.js"></script>
+</body>
+</html>

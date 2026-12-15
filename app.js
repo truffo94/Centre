@@ -30,7 +30,7 @@ let S=blank(),step=0,uid=1,tool='move',ptool={pub:'scavo',priv:'cli'},tipo='Mini
 let plan={shapes:[],out:'',w:0,h:0};
 let photos=[];            // {id,g:'pub'|'priv',cap,src,shapes,out,w,h,zoom}
 let pics={civico:[],ed:[],tim:[]};
-let map=null,lyr=null,pmap=null,pmk=null;
+let map=null,lyr=null,pmap=null,pmk=null,cli=null;
 const imgCache={};
 
 /* ================= utilità ================= */
@@ -64,6 +64,7 @@ const DB='sopralluogo',KEY='bozza';
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function idbSet(v){const d=await idb();return new Promise(res=>{const t=d.transaction('s','readwrite');t.objectStore('s').put(v,KEY);t.oncomplete=res;t.onerror=res})}
 async function idbGet(){const d=await idb();return new Promise(res=>{const t=d.transaction('s');const r=t.objectStore('s').get(KEY);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})}
+const idb2=()=>new Promise((res,rej)=>{const r=indexedDB.open('cliente',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 let saveT=null;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{idbSet({S,plan:{shapes:plan.shapes},photos:photos.map(p=>({id:p.id,g:p.g,cap:p.cap,src:p.src,shapes:p.shapes})),pics,step,uid}).catch(()=>{})}catch(e){}},400)}
 
@@ -339,6 +340,8 @@ function crewDoc(){
 async function saveDoc(doc,name){const tt=$('t2');try{tt.textContent='Preparo il file…';const blob=await D().Packer.toBlob(doc);saveBlob(blob,name);tt.textContent='File pronto: '+name}catch(x){tt.textContent='Errore nel creare il file.'}}
 
 /* ================= passi ================= */
+const SNT={si:'sì',no:'no',nonso:'non sa'};
+const cliHTML=()=>{if(!cli||!cli.info||!(cli.info.tel||cli.sop))return'';const I=cli.info;return`<div class="sec"><h3>Informazioni dal cliente</h3><dl class="kv">${cli.sop?`<dt>Appuntamento</dt><dd>${esc(cli.sop.d.split('-').reverse().join('/'))}, ${esc(cli.sop.f)}</dd>`:''}${I.tel?`<dt>Telefono</dt><dd>${esc(I.tel)}</dd>`:''}${I.referente?`<dt>Presente</dt><dd>${esc(I.referente)}</dd>`:''}${I.edificio?`<dt>Edificio</dt><dd>${I.edificio==='casa'?'casa indipendente':'condominio'}${I.piano?', piano '+esc(I.piano):''}</dd>`:''}${I.presa?`<dt>Presa fibra</dt><dd>${SNT[I.presa]}</dd>`:''}${I.tubo?`<dt>Tubo libero</dt><dd>${SNT[I.tubo]}</dd>`:''}${I.accesso?`<dt>Accesso</dt><dd>${esc(I.accesso)}</dd>`:''}${I.indOk==='no'?`<dt>Posizione</dt><dd>corretta dal cliente${I.civico?', civico '+esc(I.civico):''}</dd>`:''}</dl>${I.foto&&I.foto.length?`<div class="thumbs">${I.foto.map(u=>`<img src="${u}" alt="Foto del cliente">`).join('')}</div>`:''}</div>`};
 const addCascade=(k,title)=>{const a=S.add[k];const f='add.'+k+'.';return`<div class="sec"><h3>${title}</h3><label>Individuata?</label>${seg(f+'ind',SN,a.ind)}
 ${a.ind==='si'?`<div class="casc"><label>Tipo</label>${seg(f+'tipo',[['aerea','Aerea'],['interrata','Interrata']],a.tipo)}
 ${a.tipo==='aerea'?`<label class="file" style="margin-top:8px">Foto (facoltativa)<input type="file" class="pic" data-k="${k}" accept="image/*" capture="environment" multiple></label><div class="thumbs">${pics[k].map(u=>`<img src="${u}" alt="Foto adduzione">`).join('')}</div>`:''}
@@ -347,7 +350,7 @@ ${a.tipo==='interrata'?`<label>Verificata con sonda?</label>${seg(f+'ver',SN,a.v
 <label class="file" style="margin-top:8px">Foto (facoltativa)<input type="file" class="pic" data-k="${k}" accept="image/*" capture="environment" multiple></label><div class="thumbs">${pics[k].map(u=>`<img src="${u}" alt="Foto adduzione">`).join('')}</div>`:''}</div>`:''}</div>`};
 const R=[
 ()=>`<div class="sec"><h3>Dati dall’ordine</h3><dl class="kv"><dt>Ordine</dt><dd>${ORDER.id}</dd><dt>Cliente</dt><dd>${esc(ORDER.cliente)}</dd><dt>Indirizzo</dt><dd>${esc(ORDER.indirizzo)} ${esc(ORDER.civico)}, ${esc(ORDER.comune)} (${esc(ORDER.prov)})</dd><dt>Stato</dt><dd>${ORDER.vend}</dd><dt>Operatore</dt><dd>${ORDER.operatore}</dd></dl>${inp('ref',S.doc.referente,'Referente (tecnico)','autocomplete="name"')}<label for="disp">Disponibilità cliente</label>${sel_('disp',['Immediata','Su appuntamento','Da ricontattare'],S.doc.disp,false)}</div>
-<div class="sec"><h3>Edificio del cliente</h3><button id="gps" class="pri" style="width:100%">Rileva posizione GPS</button><p id="gpsout" class="me">${posInfo()}</p><div id="pmap"></div><p class="me">Tocca la mappa o trascina il pin sull’edificio esatto.</p><div id="revout">${revHTML()}</div>
+${cliHTML()}<div class="sec"><h3>Edificio del cliente</h3><button id="gps" class="pri" style="width:100%">Rileva posizione GPS</button><p id="gpsout" class="me">${posInfo()}</p><div id="pmap"></div><p class="me">Tocca la mappa o trascina il pin sull’edificio esatto.</p><div id="revout">${revHTML()}</div>
 <label>L’indirizzo dell’ordine è corretto?</label>${seg('addrOk',[['si','Sì','yes'],['no','Va corretto','no']],S.addrOk)}${S.addrOk==='no'?inp('civ',S.civico,'Civico reale','inputmode="numeric"'):''}
 ${inp('ui',S.ui,'Unità immobiliari dell’edificio','inputmode="numeric"')}
 <label class="file" style="margin-top:12px">Foto dell’edificio con il numero civico<input type="file" class="pic" data-k="civico" accept="image/*" capture="environment" multiple></label><div class="thumbs">${pics.civico.map(u=>`<img src="${u}" alt="Foto edificio">`).join('')}</div></div>`,
@@ -469,6 +472,7 @@ $('next').addEventListener('click',()=>{if(step<STEPS.length-1)go(step+1);else{$
 (async()=>{
  try{const d=await idbGet();if(d&&d.S){const b=blank();S=Object.assign(b,d.S);for(const k of['add','priv','firma','att','sol','doc'])S[k]=Object.assign(b[k],d.S[k]);S.add.ed=Object.assign(add0(),S.add.ed);S.add.tim=Object.assign(add0(),S.add.tim);plan.shapes=(d.plan&&d.plan.shapes)||[];photos=(d.photos||[]).map(p=>Object.assign({out:'',zoom:1},p));pics=Object.assign({civico:[],ed:[],tim:[]},d.pics||{});step=d.step||0;uid=d.uid||1}}catch(e){}
  if(S.ord)Object.assign(ORDER,S.ord);
+ try{const d2=await idb2();cli=await new Promise(res=>{const r=d2.transaction('s').objectStore('s').get('stato');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)});if(cli&&cli.info&&cli.info.pin&&!S.house)S.house=cli.info.pin}catch(e){}
  await Promise.all(photos.filter(p=>p.src).map(p=>loadImg(p.src)));
  render();
 })();
