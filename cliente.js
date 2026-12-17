@@ -9,6 +9,7 @@ const NEWS={
  dispositivi:['Quanti dispositivi senza rallentamenti? La casa always-on','https://openfiber.it/media/news/quanti-dispositivi-collegare-wifi-senza-rallentamenti/'],
  streaming:['Fibra ottica e streaming: HD, 4K o 8K, cosa scegliere','https://openfiber.it/media/news/fibra-ottica-e-streaming-cosa-scegliere/'],
  gaming:['Cloud gaming: il futuro del gaming è già realtà','https://openfiber.it/media/news/cloud-gaming-fibra-ftth/'],
+ video:['Il canale YouTube di Open Fiber','https://www.youtube.com/channel/UCpvlWUMoYCgzRnKIeIsitAw'],
  tutte:['Tutte le news sulla fibra','https://openfiber.it/media/news/']};
 const FASCE=['8–10','10–12','14–16','16–18'];
 
@@ -117,11 +118,11 @@ function vista(){
  <div class="sec"><h3>Il tuo piano lavori</h3><p class="s">Quello che abbiamo concordato al sopralluogo${S&&S.firma&&S.firma.nome?', firmato da '+esc(S.firma.nome):''}. Puoi girarlo anche al tuo tecnico di fiducia.</p><div class="contact" style="background:#fff;border:1px solid var(--line)"><span>${esc(S&&S.priv&&S.priv.opere||'Posa di un tubo dal confine della proprietà fino all’ingresso in casa.')}</span></div>
  <div class="row2" style="margin-top:10px"><button class="sec2" id="pdf">Scarica PDF</button><button class="sec2" id="share">Condividi</button></div><p class="s" id="pdfmsg" style="margin-top:6px"></p></div>
  <div class="sec"><h3>Hai finito i lavori?</h3><p class="s">Se vuoi, mandaci qualche foto: ci aiuta a ripartire subito.</p><label class="file">Aggiungi foto dei lavori<input type="file" id="fotoOpere" accept="image/*" multiple></label><div class="thumbs">${C.opereFoto.map(u=>`<img src="${u}" alt="Foto dei lavori">`).join('')}</div><button class="cta" id="opereOk" style="margin-top:12px">Lavori completati</button></div>${timeline()}`}
- if(C.stage==='preparazione'){if(e==='iru')return`<div class="hero"><span class="k">Sopralluogo fatto</span><h2>Ora sappiamo come portarti la fibra</h2><p>Stiamo verificando l’uso di infrastrutture esistenti: ti aggiorneremo appena avremo una data.</p></div>${pill('Usare tubi e infrastrutture che esistono già evita scavi e lavori in strada.')}${timeline()}`;
+ if(C.stage==='preparazione'){if(e==='iru')return`<div class="hero"><span class="k">Sopralluogo fatto</span><h2>Ora sappiamo come portarti la fibra</h2><p>Stiamo verificando l’uso di infrastrutture esistenti: ti aggiorneremo appena avremo una data.</p></div>${pill('Usare tubi e infrastrutture che esistono già evita scavi e lavori in strada.','video')}${timeline()}`;
   const start=parseD(C.opereDone||C.sopDone||iso(today)),gg=Math.min(15,Math.max(0,Math.round((today-start)/864e5)));
   return`<div class="hero"><span class="k">Sopralluogo fatto</span><h2>Ora sappiamo come portarti la fibra</h2><p>Stiamo chiedendo i permessi agli enti competenti: ci vorranno circa 15 giorni.</p></div>
  <div class="sec"><h3>Permessi in corso</h3><div class="bar"><i style="width:${Math.max(6,gg/15*100)}%"></i></div><p class="s">Giorno ${gg} di circa 15 · ti avvisiamo appena è tutto pronto.</p></div>
- ${pill('Per lavorare su strada servono i permessi degli enti che la gestiscono. Ce ne occupiamo noi, dall’inizio alla fine.')}${timeline()}`}
+ ${pill('Per lavorare su strada servono i permessi degli enti che la gestiscono. Ce ne occupiamo noi, dall’inizio alla fine.','video')}${timeline()}`}
  if(C.stage==='attivazione'){if(C.att&&!changing){const d=parseD(C.att.d),canMove=d>today;
    if(C.sub==='arrivo')return`<div class="hero"><span class="k">Oggi</span><h2>Il tecnico sta arrivando</h2><p>Sarà da te nella fascia ${C.att.f}.</p></div>${timeline()}`;
    return`<div class="hero"><span class="k">Ci siamo</span><h2>La tua attivazione è fissata</h2><p class="when">${lungo(d)}<br>ore ${C.att.f}</p></div><div class="sec"><p class="s">Ti ricorderemo l’appuntamento il giorno prima.</p><button class="sec2" id="spostaAtt" ${canMove?'':'disabled'}>Sposta appuntamento</button>${canMove?'':'<p class="s" style="margin-top:6px">Si può spostare fino al giorno prima.</p>'}</div>${pill(PILL_ATT,'attivazione')}${timeline()}`}
@@ -129,7 +130,7 @@ function vista(){
   return`<div class="hero"><span class="k">${C.att?'Nuova data':'Tutto pronto'}</span><h2>${C.att?'Scegli il nuovo giorno':'È tutto pronto! La fibra ti aspetta: scegli tu il giorno.'}</h2></div><div class="sec">${calendar('att',from)}<p class="err" id="err"></p><button class="cta" id="confAtt" style="margin-top:10px">Fissa l’attivazione</button></div>${pill(PILL_ATT,'attivazione')}${timeline()}`}
  const f=C.fb;return`<div class="hero"><span class="k">Fatto</span><h2>La tua fibra è attiva!</h2><p>Grazie per averci scelto. Benvenuto nell’era della fibra.</p></div>
  <div class="sec"><h3>Com’è andata?</h3>${f.sent?'<p class="ok">Grazie per il tuo parere!</p>':`<label>La tua esperienza, in generale</label>${stars('exp',f.exp)}<label>Il tecnico: cortesia e pulizia del lavoro</label>${stars('tec',f.tec)}<label for="fbtxt">Cosa potremmo fare meglio?</label><textarea id="fbtxt">${esc(f.txt)}</textarea><p class="err" id="err"></p><button class="cta" id="fbOk" style="margin-top:10px">Invia</button>`}</div>
- <div class="card"><h3>Sfrutta al meglio la tua fibra</h3><div class="news">${['router','dispositivi','streaming','gaming'].map(k=>`<a href="${NEWS[k][1]}" target="_blank" rel="noopener">${esc(NEWS[k][0])}</a>`).join('')}</div></div>${timeline()}`;
+ ${pill('Per misurare la velocità vera, fai il test con il computer collegato al router con il cavo: in Wi-Fi il risultato dipende anche da muri e distanza.','router')}<div class="card"><h3>Sfrutta al meglio la tua fibra</h3><div class="news">${['router','dispositivi','streaming','gaming'].map(k=>`<a href="${NEWS[k][1]}" target="_blank" rel="noopener">${esc(NEWS[k][0])}</a>`).join('')}</div></div>${timeline()}`;
 }
 function demo(){
  const tt=tec&&tec.S?`Esito del sopralluogo fatto con l’app del tecnico: <b>${({opere:'lavori a cura del cliente',iru:'verifica infrastrutture',permessi:'servono permessi',diretta:'attivazione diretta'})[esito()]}</b>.`:'Nessun sopralluogo dell’app del tecnico su questo dispositivo: scegli uno scenario.';
