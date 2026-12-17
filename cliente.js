@@ -85,7 +85,7 @@ function mappa(){
  <div class="row2" style="margin-top:8px"><button data-ind="si" class="${I.indOk==='si'?'on':''}">Sì, è lei</button><button data-ind="no" class="${I.indOk==='no'?'on':''}">Correggi</button></div>
  ${I.indOk==='no'?'<p class="s" style="margin-top:8px">Tocca la mappa o trascina il segnaposto sulla tua casa.</p>':''}</div>`;
 }
-const EX_SVG=`<svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Esempio di scatola della fibra"><rect x="12" y="6" width="40" height="52" rx="6" fill="#fff" stroke="#0A2A66" stroke-width="3"/><circle cx="32" cy="22" r="6" fill="#7CC242"/><path d="M32 58v-10" stroke="#7CC242" stroke-width="4"/><rect x="20" y="36" width="24" height="4" rx="2" fill="#D6E0EC"/></svg>`;
+const EX_SVG=`<svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Esempio di scatola della fibra"><rect x="12" y="6" width="40" height="52" rx="6" fill="#fff" stroke="#010182" stroke-width="2"/><circle cx="32" cy="22" r="6" fill="none" stroke="#FF0F64" stroke-width="2"/><path d="M32 58v-10" stroke="#FF0F64" stroke-width="2"/><path d="M20 38h24" stroke="#010182" stroke-width="2"/></svg>`;
 function accelera(){
  const I=C.info,n=[I.apparato,I.piano,I.unita,I.amm,I.tubi.length,I.foto.length,I.note].filter(Boolean).length;
  return`<div class="sec" id="acc"><h3>Vuoi accelerare la tua attivazione?</h3><p class="s">Qualche informazione in più e il tecnico arriva già preparato. Tutto facoltativo.</p>
@@ -106,13 +106,13 @@ const PILL_ATT='Il giorno dell’attivazione il tecnico collega la fibra e verif
 /* ---------- schermate per tappa ---------- */
 function vista(){
  const e=esito(),I=C.info,st=stima();
- if(C.stage==='confermato')return`<div class="hero"><span class="k">Tappa 1</span><h2>Il tuo ordine è confermato!</h2><p>Stai per entrare nell’era della fibra: una connessione veloce e stabile, fin dentro casa tua.</p></div>
+ if(C.stage==='confermato')return`<div class="hero"><span class="k">Benvenuto</span><h2>Il tuo ordine è confermato!</h2><p>Stai per entrare nell’era della fibra: una connessione veloce e stabile, fin dentro casa tua.</p></div>
  <div class="sec"><h3>Fissa il tuo sopralluogo</h3><p class="s">È il momento in cui capiamo, insieme a te, come portare la fibra dalla strada fin dentro casa tua. Così il giorno dell’attivazione è tutto pronto.</p>${calendar('sop',addDays(today,1))}</div>
  ${mappa()}${contatti()}<div class="sec"><p class="err" id="err"></p><button class="cta" id="confSop">Conferma il sopralluogo</button></div>
  ${pill('FTTH vuol dire “fibra fino a casa”: la fibra arriva dentro la tua abitazione, non si ferma all’armadio in strada come nella fibra misto rame.','tutte')}`;
  if(C.stage==='sopralluogo'){const d=parseD(C.sop.d),canMove=d>today;
   if(C.sub==='arrivo')return`<div class="hero"><span class="k">Oggi</span><h2>Il tecnico sta arrivando</h2><p>Sarà da te nella fascia ${C.sop.f}.</p></div>`;
-  return`<div class="hero"><span class="k">Tappa 2</span><h2>Il tuo sopralluogo è fissato</h2><p class="when">${lungo(d)}<br>ore ${C.sop.f}</p></div>
+  return`<div class="hero"><span class="k">Appuntamento</span><h2>Il tuo sopralluogo è fissato</h2><p class="when">${lungo(d)}<br>ore ${C.sop.f}</p></div>
  <div class="sec"><p class="s">Ti ricorderemo l’appuntamento il giorno prima.</p>${changing?calendar('sop',addDays(today,1))+'<p class="err" id="err"></p><button class="cta" id="confSop" style="margin-top:10px">Conferma il nuovo orario</button>':`<button class="sec2" id="sposta" ${canMove?'':'disabled'}>Sposta appuntamento</button>${canMove?'':'<p class="s" style="margin-top:6px">Si può spostare fino al giorno prima.</p>'}`}</div>
  ${I.fatto&&!accOpen?'<div class="sec"><p class="ok" style="margin:0">Grazie per le informazioni: il tecnico arriverà preparato.</p><button class="link" id="accApri">Modifica le risposte</button></div>':accelera()}
  ${vicini()}${pill('Il sopralluogo serve a scegliere il percorso migliore dalla strada a casa tua, prima di venire ad attivarti.','condominio')}`}
